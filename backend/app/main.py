@@ -3,6 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
 
+# Import audio processing modules to ensure they're available
+from app.core.audio import pipeline, stages, utils
+from app.models import audio, creative_intent
+
 app = FastAPI(
     title="SynthArt API",
     description="AI-powered album cover art generator",

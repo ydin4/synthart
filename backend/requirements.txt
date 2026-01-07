@@ -3,3 +3,12 @@ uvicorn[standard]==0.24.0
 python-multipart==0.0.6
 python-dotenv==1.0.0
 pydantic==2.5.0
+
+# Audio processing dependencies
+librosa==0.10.1
+essentia==2.1b6.dev1389
+spleeter==2.4.0
+ffmpeg-python==0.2.0
+numpy>=1.24.0
+scipy>=1.10.0
+python-magic==0.4.27

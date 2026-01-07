@@ -1,0 +1,42 @@
+{
+  "test_sample_1.wav": {
+    "description": "C major chord progression at 120 BPM",
+    "expected_results": {
+      "tempo_bpm": 120.0,
+      "key": "C",
+      "mode": "major",
+      "duration_seconds": 10.0,
+      "sample_rate": 44100,
+      "dominant_frequencies": [261.63, 329.63, 392.00],
+      "mood": "happy",
+      "energy_range": [0.6, 0.9],
+      "spectral_brightness_range": [0.4, 0.7]
+    }
+  },
+  "test_sample_2.wav": {
+    "description": "G minor chord at 90 BPM",
+    "expected_results": {
+      "tempo_bpm": 90.0,
+      "key": "G",
+      "mode": "minor",
+      "duration_seconds": 10.0,
+      "sample_rate": 44100,
+      "dominant_frequencies": [196.00, 233.08, 293.66],
+      "mood": "melancholic",
+      "energy_range": [0.4, 0.7],
+      "spectral_brightness_range": [0.3, 0.6]
+    }
+  },
+  "test_parameters": {
+    "tolerance": {
+      "tempo_bpm": 5.0,
+      "energy": 0.1,
+      "spectral_brightness": 0.1
+    },
+    "notes": [
+      "These are synthetic audio files generated for testing",
+      "Actual results may vary slightly due to analysis algorithms",
+      "Use tolerance values for assertions in tests"
+    ]
+  }
+}
