@@ -55,7 +55,7 @@ class BaseStage:
 class ValidationStage(BaseStage):
     """Stage 1: Input validation and normalization using FFmpeg."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(ProcessingStage.VALIDATION)
 
     def _process_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -77,7 +77,9 @@ class ValidationStage(BaseStage):
         duration = len(y) / sr
         max_duration = options.get("max_duration_seconds", 240)  # Default 4 minutes
         if duration > max_duration:
-            raise ValueError(f"Audio duration ({duration:.1f}s) exceeds maximum ({max_duration}s)")
+            raise ValueError(
+                f"Audio duration ({duration:.1f}s) exceeds maximum ({max_duration}s)"
+            )
 
         # Trim silence from beginning and end
         y_trimmed, _ = librosa.effects.trim(y, top_db=20)
@@ -94,7 +96,7 @@ class ValidationStage(BaseStage):
 class LibROSAStage(BaseStage):
     """Stage 2: Low-level feature extraction using LibROSA."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(ProcessingStage.LIBROSA)
 
     def _process_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -142,7 +144,7 @@ class LibROSAStage(BaseStage):
 class EssentiaStage(BaseStage):
     """Stage 3: High-level MIR analysis using Essentia (mocked for now)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(ProcessingStage.ESSENTIA)
 
     def _process_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -197,7 +199,7 @@ class EssentiaStage(BaseStage):
 class SpleeterStage(BaseStage):
     """Stage 4: Source separation using Spleeter (mocked for now)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(ProcessingStage.SPLEETER)
 
     def _process_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -237,7 +239,7 @@ class SpleeterStage(BaseStage):
 class MusicnnStage(BaseStage):
     """Stage 5: Instrument tagging using musicnn (mocked for now)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(ProcessingStage.MUSICNN)
 
     def _process_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -288,7 +290,7 @@ class MusicnnStage(BaseStage):
 class SynthesisStage(BaseStage):
     """Stage 6: Creative intent synthesis - combines all analysis results."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(ProcessingStage.SYNTHESIS)
 
     def _process_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:

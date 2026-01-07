@@ -25,7 +25,7 @@ class AudioProcessingPipeline:
     Coordinates all 6 processing stages and handles errors.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.pipeline_id = uuid.uuid4()
         self.stages = [
             ValidationStage(),
@@ -82,7 +82,7 @@ class AudioProcessingPipeline:
                 pipeline_data["lyric_keywords"] = self._extract_lyric_keywords(lyrics)
 
             # Execute each stage in sequence
-            stage_results = {}
+            stage_results: Dict[str, Any] = {}
 
             for stage in self.stages:
                 logger.info(f"Executing stage: {stage.stage_name}")
@@ -241,7 +241,7 @@ class CachedAudioProcessingPipeline(AudioProcessingPipeline):
     Caches results based on audio file fingerprint.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self._cache: Dict[str, CreativeIntent] = {}
 

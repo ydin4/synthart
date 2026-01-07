@@ -60,6 +60,7 @@ def validate_audio_file(file_path: Path) -> Tuple[bool, Optional[str]]:
         # Additional validation: try to load a small portion with librosa
         try:
             import librosa
+
             # Load just the first second to verify it's actually audio
             librosa.load(str(file_path), sr=None, duration=1.0)
         except Exception as e:
@@ -120,7 +121,7 @@ def get_audio_format_from_mime(mime_type: str) -> Optional[str]:
     return mime_to_format.get(mime_type)
 
 
-def create_temp_directory(base_dir: Path = None) -> Path:
+def create_temp_directory(base_dir: Optional[Path] = None) -> Path:
     """
     Create a temporary directory for processing.
 
