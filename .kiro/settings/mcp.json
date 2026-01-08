@@ -12,13 +12,9 @@
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
     },
-    "python": {
+    "everything": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-python"]
-    },
-    "http": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-http"]
+      "args": ["-y", "@modelcontextprotocol/server-everything"]
     }
   }
 }
