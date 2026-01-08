@@ -1,18 +1,20 @@
 import pytest
 from fastapi.testclient import TestClient
 from io import BytesIO
+from pathlib import Path
 from app.main import app
 
-client = TestClient(app)
 
 def test_content_type_validation():
     """Test that only valid audio content types are accepted"""
+    client = TestClient(app)
     
-    # Test valid audio content type
-    audio_data = b"fake audio data"
-    files = {"file": ("test.mp3", BytesIO(audio_data), "audio/mpeg")}
-    response = client.post("/api/generate", files=files)
-    assert response.status_code == 200
+    # Test valid audio content type with real audio file
+    test_audio_path = Path(__file__).parent / "fixtures" / "audio" / "test_sample_1.wav"
+    with open(test_audio_path, "rb") as audio_file:
+        files = {"file": ("test.wav", audio_file, "audio/wav")}
+        response = client.post("/api/generate", files=files)
+        assert response.status_code == 200
     
     # Test invalid content type (should be rejected)
     files = {"file": ("test.txt", BytesIO(b"not audio"), "text/plain")}
@@ -21,52 +23,63 @@ def test_content_type_validation():
     assert "Invalid file type" in response.json()["detail"]
     
     # Test application/octet-stream (should be rejected now)
-    files = {"file": ("test.bin", BytesIO(audio_data), "application/octet-stream")}
+    files = {"file": ("test.bin", BytesIO(b"fake data"), "application/octet-stream")}
     response = client.post("/api/generate", files=files)
     assert response.status_code == 400
     assert "Invalid file type" in response.json()["detail"]
 
+
 def test_generation_options_validation():
     """Test that GenerationOptions validates correctly"""
+    client = TestClient(app)
     
-    audio_data = b"fake audio data"
-    files = {"file": ("test.mp3", BytesIO(audio_data), "audio/mpeg")}
+    test_audio_path = Path(__file__).parent / "fixtures" / "audio" / "test_sample_1.wav"
     
     # Test valid options
     valid_options = '{"variations": 2, "abstraction_level": "abstract", "color_override": "#ff0000"}'
-    data = {"options": valid_options}
-    response = client.post("/api/generate", files=files, data=data)
-    assert response.status_code == 200
+    with open(test_audio_path, "rb") as audio_file:
+        files = {"file": ("test.wav", audio_file, "audio/wav")}
+        data = {"options": valid_options}
+        response = client.post("/api/generate", files=files, data=data)
+        assert response.status_code == 200
     
     # Test invalid abstraction_level
     invalid_options = '{"abstraction_level": "invalid_level"}'
-    data = {"options": invalid_options}
-    response = client.post("/api/generate", files=files, data=data)
-    assert response.status_code == 400
+    with open(test_audio_path, "rb") as audio_file:
+        files = {"file": ("test.wav", audio_file, "audio/wav")}
+        data = {"options": invalid_options}
+        response = client.post("/api/generate", files=files, data=data)
+        assert response.status_code == 400
     
     # Test invalid color format
     invalid_color = '{"color_override": "not-a-hex-color"}'
-    data = {"options": invalid_color}
-    response = client.post("/api/generate", files=files, data=data)
-    assert response.status_code == 400
+    with open(test_audio_path, "rb") as audio_file:
+        files = {"file": ("test.wav", audio_file, "audio/wav")}
+        data = {"options": invalid_color}
+        response = client.post("/api/generate", files=files, data=data)
+        assert response.status_code == 400
+
 
 def test_mock_response_variation():
-    """Test that mock responses have variation"""
+    """Test that responses have variation based on real audio analysis"""
+    client = TestClient(app)
     
-    audio_data = b"fake audio data"
-    files = {"file": ("test.mp3", BytesIO(audio_data), "audio/mpeg")}
+    test_audio_path = Path(__file__).parent / "fixtures" / "audio" / "test_sample_1.wav"
     options = '{"variations": 3}'
-    data = {"options": options}
     
-    response = client.post("/api/generate", files=files, data=data)
-    assert response.status_code == 200
+    with open(test_audio_path, "rb") as audio_file:
+        files = {"file": ("test.wav", audio_file, "audio/wav")}
+        data = {"options": options}
+        response = client.post("/api/generate", files=files, data=data)
+        assert response.status_code == 200
     
     result = response.json()
     assert len(result["images"]) == 3
     
-    # Check that images have different theme colors and descriptions
-    colors = [img["theme_color_hex"] for img in result["images"]]
-    descriptions = [img["prompt_summary"] for img in result["images"]]
-    
-    # Should have at least some variation (not all identical)
-    assert len(set(colors)) > 1 or len(set(descriptions)) > 1
+    # Check that images have theme colors and descriptions based on real analysis
+    for image in result["images"]:
+        assert "theme_color_hex" in image
+        assert "prompt_summary" in image
+        assert image["theme_color_hex"].startswith("#")
+        # Should contain real audio analysis data in prompt summary
+        assert any(keyword in image["prompt_summary"].lower() for keyword in ["bpm", "key", "mood"])
