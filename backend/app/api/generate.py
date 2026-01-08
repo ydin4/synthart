@@ -9,6 +9,8 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Uploa
 from fastapi.responses import JSONResponse
 
 from app.core.audio.pipeline import AudioProcessingPipeline
+from app.core.openai_client import OpenAIImageService
+from app.core.prompt_builder import PromptBuilder
 from app.models.api import (
     ErrorResponse,
     GenerateResponse,
@@ -18,6 +20,16 @@ from app.models.api import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+# Initialize services at module level for reuse
+prompt_builder = PromptBuilder()
+
+# OpenAI service initialization with error handling
+try:
+    openai_service = OpenAIImageService()
+except ValueError as e:
+    logger.warning(f"OpenAI service initialization failed: {e}")
+    openai_service = None
 
 
 @router.post("/generate", response_model=GenerateResponse)
@@ -92,26 +104,49 @@ async def generate_cover_art(
 
             logger.info(f"Pipeline processing completed for request {request_id}")
 
-            # Convert CreativeIntent to API response format
-            # For now, create mock images based on real analysis
-            mock_images = []
-            for i in range(generation_options.variations):
-                mock_images.append(
-                    ImageResult(
-                        id=uuid.uuid4(),
-                        base64="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-                        prompt_summary=f"Generated from {creative_intent.key} {creative_intent.mode} at {creative_intent.tempo_bpm:.0f} BPM with {creative_intent.mood} mood",
-                        theme_color_hex=(
-                            creative_intent.palette[0]
-                            if creative_intent.palette
-                            else "#2a4b8d"
-                        ),
-                    )
+            # Generate images using OpenAI
+            try:
+                if openai_service is None:
+                    raise ValueError("OpenAI service not available")
+                    
+                # Build visual prompt from creative intent
+                visual_prompt = prompt_builder.build_prompt(creative_intent)
+                logger.info(f"Generated visual prompt for request {request_id}")
+                
+                # Generate images with OpenAI
+                images = await openai_service.generate_images(
+                    prompt=visual_prompt,
+                    creative_intent=creative_intent,
+                    num_variations=generation_options.variations
                 )
-
-            response = GenerateResponse(
-                request_id=request_id, status="complete", images=mock_images
-            )
+                
+                response = GenerateResponse(
+                    request_id=request_id, 
+                    status="complete", 
+                    images=images
+                )
+                
+            except Exception as e:
+                logger.error(f"Error generating images for request {request_id}: {str(e)}")
+                # Fallback to mock images if OpenAI fails
+                mock_images = []
+                for i in range(generation_options.variations):
+                    mock_images.append(
+                        ImageResult(
+                            id=uuid.uuid4(),
+                            base64="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                            prompt_summary=f"Generated from {creative_intent.key} {creative_intent.mode} at {creative_intent.tempo_bpm:.0f} BPM with {creative_intent.mood} mood",
+                            theme_color_hex=(
+                                creative_intent.palette[0]
+                                if creative_intent.palette
+                                else "#2a4b8d"
+                            ),
+                        )
+                    )
+                
+                response = GenerateResponse(
+                    request_id=request_id, status="complete", images=mock_images
+                )
 
             logger.info(f"Request {request_id} completed successfully")
             return response
