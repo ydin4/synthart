@@ -12,3 +12,7 @@ ffmpeg-python==0.2.0
 numpy>=1.24.0
 scipy>=1.10.0
 python-magic==0.4.27
+
+# Color science dependencies
+palettable>=3.3.0
+colour-science>=0.4.0

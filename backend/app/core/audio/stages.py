@@ -9,6 +9,7 @@ import librosa
 import numpy as np
 
 from app.core.audio.utils import calculate_file_fingerprint, validate_audio_file
+from app.core.color import SynesthesiaMapper, PaletteGenerator
 from app.models.audio import PipelineResult, ProcessingStage
 from app.models.creative_intent import CreativeIntent, DominantInstrument
 
@@ -342,7 +343,7 @@ class SynthesisStage(BaseStage):
         # Get lyrics keywords if provided
         lyric_keywords = input_data.get("lyric_keywords", [])
 
-        # Create CreativeIntent object
+        # Create initial CreativeIntent object (without colors)
         creative_intent = CreativeIntent(
             tempo_bpm=librosa_data.get("tempo_bpm", 120.0),
             key=essentia_data.get("key", "C"),
@@ -352,10 +353,31 @@ class SynthesisStage(BaseStage):
             dominant_instruments=dominant_instruments,
             mood=essentia_data.get("mood", "neutral"),
             lyric_keywords=lyric_keywords,
-            color_theme="",  # Will be filled by color mapping stage
-            palette=[],  # Will be filled by color mapping stage
+            color_theme="",  # Will be populated by color mapping
+            palette=[],  # Will be populated by color mapping
             abstraction="stylized",  # Default abstraction level
             prompt_seed=prompt_seed,
         )
+
+        # Generate colors using synesthesia mapping
+        try:
+            synesthesia_mapper = SynesthesiaMapper()
+            color_theme, primary_color = synesthesia_mapper.map_musical_features_to_color(creative_intent)
+            
+            # Generate palette using the primary color and theme
+            palette_generator = PaletteGenerator()
+            palette = palette_generator.generate_palette(color_theme, primary_color, 4)
+            
+            # Update CreativeIntent with color information
+            creative_intent.color_theme = color_theme
+            creative_intent.palette = palette
+            
+            logger.info(f"Generated color theme '{color_theme}' with {len(palette)} colors")
+            
+        except Exception as e:
+            logger.error(f"Error generating colors: {e}")
+            # Use fallback colors
+            creative_intent.color_theme = "neutral"
+            creative_intent.palette = ["#808080", "#A0A0A0", "#606060", "#C0C0C0"]
 
         return {"creative_intent": creative_intent.model_dump()}

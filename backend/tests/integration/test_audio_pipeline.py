@@ -10,6 +10,7 @@ from app.core.audio.pipeline import (
     AudioProcessingPipeline,
     CachedAudioProcessingPipeline,
 )
+from app.core.color.utils import validate_hex_color
 from app.models.creative_intent import CreativeIntent
 
 
@@ -116,6 +117,17 @@ class TestAudioProcessingPipeline:
                 "neutral",
             ]
             assert result.prompt_seed > 0
+            
+            # Verify color fields are populated
+            assert result.color_theme != ""
+            assert isinstance(result.color_theme, str)
+            assert len(result.palette) >= 3
+            assert isinstance(result.palette, list)
+            
+            # Verify all palette colors are valid hex colors
+            for color in result.palette:
+                assert isinstance(color, str)
+                assert validate_hex_color(color), f"Invalid hex color: {color}"
 
         finally:
             # Clean up
