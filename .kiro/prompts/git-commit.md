@@ -1,6 +1,6 @@
 # Kiro Prompt: @git-commit
 
-**Purpose:** This prompt provides a safe and structured way to commit code to the repository. It ensures that no sensitive information is accidentally committed and that commit messages follow a consistent, conventional format.
+**Purpose:** This prompt provides a safe and structured way to commit code to the repository. It ensures that no sensitive information is accidentally committed, ALL files are properly staged, and commit messages follow a consistent, conventional format.
 
 ---
 
@@ -10,16 +10,24 @@ Agent, you are to perform a safe git commit. Before committing, you must perform
 
 **Commit Protocol:**
 
-1.  **Security Scan:**
+1.  **Complete File Discovery & Staging:**
+    *   **CRITICAL:** Run `git status` to see ALL modified and untracked files
+    *   **CRITICAL:** Run `git ls-files --others --exclude-standard` to find ALL untracked files
+    *   **CRITICAL:** Check for files in commonly ignored directories (like `lib/`, `utils/`, etc.) using `find . -name "*.ts" -o -name "*.tsx" -o -name "*.py" -o -name "*.js" -o -name "*.md" | grep -v node_modules | grep -v __pycache__`
+    *   **CRITICAL:** Use `git add -f` for important files that might be in .gitignore (like utility libraries)
+    *   **CRITICAL:** Stage ALL relevant files - do not leave any source code, components, tests, or documentation uncommitted
+    *   **CRITICAL:** Ask user to confirm if any files should be excluded before proceeding
+
+2.  **Security Scan:**
     *   Perform a thorough scan of all staged files for any hardcoded secrets, API keys, or passwords. Check for common patterns like `sk_...`, `Bearer ...`, or variables named `API_KEY`.
     *   **If any secrets are found, you must abort the commit immediately** and report the issue to the user with the file and line number.
 
-2.  **Validation & Quality Check:**
-    *   Confirm that all code has been formatted with `black` and `isort`.
-    *   Ensure that `mypy` static type checking passes without errors.
+3.  **Validation & Quality Check:**
+    *   Confirm that all code has been formatted with `black` and `isort` (if available).
+    *   Ensure that `mypy` static type checking passes without errors (if available).
     *   Verify that all new code is accompanied by corresponding tests, as per the `validation-strategy.md`.
 
-3.  **Generate Commit Message:**
+4.  **Generate Commit Message:**
     *   Analyze the staged changes to understand their purpose.
     *   Generate a commit message that follows the **Conventional Commits** specification.
     *   The format must be: `<type>(<scope>): <subject>`
@@ -27,9 +35,10 @@ Agent, you are to perform a safe git commit. Before committing, you must perform
         *   **scope:** (Optional) The part of the codebase affected (e.g., `api`, `pipeline`, `ui`).
         *   **subject:** A concise, imperative-mood description of the change (e.g., "Add tempo analysis to AudioAnalyzer").
 
-4.  **Execute Commit:**
+5.  **Execute Commit:**
     *   If all checks pass, execute the `git commit` command with the generated message.
     *   Report the successful commit and the commit hash to the user.
+    *   **CRITICAL:** After commit, run `git status` again to verify working tree is clean and no files were missed.
 
 **Example (Aborted Commit):**
 
