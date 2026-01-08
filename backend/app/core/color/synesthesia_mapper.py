@@ -60,6 +60,24 @@ class SynesthesiaMapper:
         'bright': {'value_boost': 0.3, 'saturation_boost': 0.2},
     }
     
+    # Sentiment-based color adjustments
+    SENTIMENT_ADJUSTMENTS = {
+        'positive': {'saturation_boost': 0.15, 'value_boost': 0.1},
+        'negative': {'saturation_reduce': 0.2, 'value_reduce': 0.15, 'hue_shift': 0.58},  # Towards blue
+        'neutral': {},  # No adjustments
+    }
+    
+    # Emotion-based color adjustments
+    EMOTION_ADJUSTMENTS = {
+        'joy': {'hue_shift': 0.17, 'saturation_boost': 0.2, 'value_boost': 0.15},  # Towards yellow
+        'sadness': {'hue_shift': 0.58, 'saturation_reduce': 0.25, 'value_reduce': 0.2},  # Towards blue
+        'anger': {'hue_shift': 0.0, 'saturation_boost': 0.3, 'value_boost': 0.1},  # Towards red
+        'fear': {'saturation_reduce': 0.3, 'value_reduce': 0.25},  # Desaturated, darker
+        'surprise': {'saturation_boost': 0.2, 'value_boost': 0.2},  # Bright and saturated
+        'disgust': {'hue_shift': 0.25, 'saturation_reduce': 0.2},  # Towards green, less saturated
+        'neutral': {},  # No adjustments
+    }
+    
     def __init__(self):
         self.logger = logging.getLogger(__name__)
     
@@ -102,6 +120,16 @@ class SynesthesiaMapper:
         # Apply instrument-based adjustments
         hue, saturation, value = self._apply_instrument_adjustments(
             hue, saturation, value, creative_intent.dominant_instruments
+        )
+        
+        # Apply sentiment-based adjustments
+        hue, saturation, value = self._apply_sentiment_adjustments(
+            hue, saturation, value, creative_intent.lyric_sentiment, creative_intent.emotional_intensity
+        )
+        
+        # Apply emotion-based adjustments
+        hue, saturation, value = self._apply_emotion_adjustments(
+            hue, saturation, value, creative_intent.dominant_emotion
         )
         
         # Ensure values are in valid range
@@ -190,6 +218,65 @@ class SynesthesiaMapper:
                     value -= adjustments['value_reduce']
                 
                 break
+        
+        return hue, saturation, value
+    
+    def _apply_sentiment_adjustments(self, hue: float, saturation: float, value: float, 
+                                   sentiment: str, emotional_intensity: float) -> Tuple[float, float, float]:
+        """Apply sentiment-based color adjustments."""
+        if not sentiment:
+            return hue, saturation, value
+        
+        adjustments = self.SENTIMENT_ADJUSTMENTS.get(sentiment, {})
+        if not adjustments:
+            return hue, saturation, value
+        
+        # Scale adjustments by emotional intensity
+        intensity_factor = max(0.1, emotional_intensity) if emotional_intensity > 0 else 0.5
+        
+        # Apply hue shift
+        if 'hue_shift' in adjustments:
+            hue = (hue + adjustments['hue_shift'] * intensity_factor) % 1.0
+        
+        # Apply saturation adjustments
+        if 'saturation_boost' in adjustments:
+            saturation += adjustments['saturation_boost'] * intensity_factor
+        elif 'saturation_reduce' in adjustments:
+            saturation -= adjustments['saturation_reduce'] * intensity_factor
+        
+        # Apply value adjustments
+        if 'value_boost' in adjustments:
+            value += adjustments['value_boost'] * intensity_factor
+        elif 'value_reduce' in adjustments:
+            value -= adjustments['value_reduce'] * intensity_factor
+        
+        return hue, saturation, value
+    
+    def _apply_emotion_adjustments(self, hue: float, saturation: float, value: float, 
+                                 dominant_emotion: str) -> Tuple[float, float, float]:
+        """Apply emotion-based color adjustments."""
+        if not dominant_emotion:
+            return hue, saturation, value
+        
+        adjustments = self.EMOTION_ADJUSTMENTS.get(dominant_emotion, {})
+        if not adjustments:
+            return hue, saturation, value
+        
+        # Apply hue shift
+        if 'hue_shift' in adjustments:
+            hue = (hue + adjustments['hue_shift']) % 1.0
+        
+        # Apply saturation adjustments
+        if 'saturation_boost' in adjustments:
+            saturation += adjustments['saturation_boost']
+        elif 'saturation_reduce' in adjustments:
+            saturation -= adjustments['saturation_reduce']
+        
+        # Apply value adjustments
+        if 'value_boost' in adjustments:
+            value += adjustments['value_boost']
+        elif 'value_reduce' in adjustments:
+            value -= adjustments['value_reduce']
         
         return hue, saturation, value
     

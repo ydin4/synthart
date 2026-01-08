@@ -10,6 +10,7 @@ import numpy as np
 
 from app.core.audio.utils import calculate_file_fingerprint, validate_audio_file
 from app.core.color import SynesthesiaMapper, PaletteGenerator
+from app.core.nlp import MAX_EMOTIONS_LIMIT
 from app.models.audio import PipelineResult, ProcessingStage
 from app.models.creative_intent import CreativeIntent, DominantInstrument
 
@@ -293,6 +294,7 @@ class SynthesisStage(BaseStage):
 
     def __init__(self) -> None:
         super().__init__(ProcessingStage.SYNTHESIS)
+        self._sentiment_analyzer = None
 
     def _process_impl(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
         # Gather data from all previous stages
@@ -342,6 +344,34 @@ class SynthesisStage(BaseStage):
 
         # Get lyrics keywords if provided
         lyric_keywords = input_data.get("lyric_keywords", [])
+        
+        # Analyze lyrics sentiment and emotions if lyrics are provided
+        lyrics = input_data.get("lyrics")
+        lyric_sentiment = None
+        lyric_emotions = []
+        dominant_emotion = None
+        emotional_intensity = 0.0
+        
+        if lyrics:
+            try:
+                # Lazy initialization of sentiment analyzer
+                if self._sentiment_analyzer is None:
+                    from app.core.nlp import SentimentAnalyzer
+                    self._sentiment_analyzer = SentimentAnalyzer()
+                
+                lyrics_analysis = self._sentiment_analyzer.analyze_lyrics(lyrics)
+                lyric_sentiment = lyrics_analysis.sentiment.label if lyrics_analysis.sentiment else None
+                lyric_emotions = [emotion.label for emotion in lyrics_analysis.emotions[:MAX_EMOTIONS_LIMIT]]
+                dominant_emotion = lyrics_analysis.dominant_emotion
+                emotional_intensity = lyrics_analysis.emotional_intensity
+                
+                logger.info(f"Lyrics sentiment analysis: sentiment={lyric_sentiment}, "
+                           f"dominant_emotion={dominant_emotion}, intensity={emotional_intensity:.2f}")
+            except (RuntimeError, OSError, MemoryError) as e:
+                logger.error(f"Critical error in lyrics sentiment analysis: {e}")
+                raise  # Re-raise critical errors
+            except Exception as e:
+                logger.warning(f"Lyrics sentiment analysis failed: {e}")
 
         # Create initial CreativeIntent object (without colors)
         creative_intent = CreativeIntent(
@@ -353,6 +383,10 @@ class SynthesisStage(BaseStage):
             dominant_instruments=dominant_instruments,
             mood=essentia_data.get("mood", "neutral"),
             lyric_keywords=lyric_keywords,
+            lyric_sentiment=lyric_sentiment,
+            lyric_emotions=lyric_emotions,
+            dominant_emotion=dominant_emotion,
+            emotional_intensity=emotional_intensity,
             color_theme="",  # Will be populated by color mapping
             palette=[],  # Will be populated by color mapping
             abstraction="stylized",  # Default abstraction level

@@ -3,6 +3,7 @@ import random
 from typing import List
 
 from app.models.creative_intent import CreativeIntent, DominantInstrument
+from app.core.nlp import SENTIMENT_DESCRIPTORS, EMOTION_DESCRIPTORS
 
 logger = logging.getLogger(__name__)
 
@@ -46,11 +47,15 @@ class PromptBuilder:
         # Lyric keywords integration
         thematic_elements = self._get_thematic_elements(creative_intent.lyric_keywords)
         
+        # Emotional context from sentiment analysis
+        emotional_context = self._get_emotional_context(creative_intent)
+        
         # Build final prompt
         prompt_parts = [
             "Album cover art in a modern, professional style.",
             f"Musical key: {creative_intent.key} {creative_intent.mode} at {creative_intent.tempo_bpm:.0f} BPM.",
             f"Mood: {creative_intent.mood} with {style_descriptors}.",
+            f"Emotional tone: {emotional_context}." if emotional_context else "",
             f"Color palette: {color_description}.",
             f"Musical elements: {instrument_elements}.",
             f"Composition: {composition_style}.",
@@ -130,3 +135,27 @@ class PromptBuilder:
             return f"incorporating themes of {', '.join(meaningful_keywords)}"
         
         return ""
+    
+    def _get_emotional_context(self, creative_intent: CreativeIntent) -> str:
+        """Get emotional context from sentiment and emotion analysis."""
+        context_parts = []
+        
+        # Add sentiment if available
+        if creative_intent.lyric_sentiment:
+            sentiment_desc = SENTIMENT_DESCRIPTORS.get(creative_intent.lyric_sentiment, creative_intent.lyric_sentiment)
+            context_parts.append(sentiment_desc)
+        
+        # Add dominant emotion if available
+        if creative_intent.dominant_emotion:
+            emotion_desc = EMOTION_DESCRIPTORS.get(creative_intent.dominant_emotion, creative_intent.dominant_emotion)
+            context_parts.append(emotion_desc)
+        
+        # Add emotional intensity modifier
+        if creative_intent.emotional_intensity > 0.7:
+            context_parts.append('highly expressive')
+        elif creative_intent.emotional_intensity > 0.4:
+            context_parts.append('moderately expressive')
+        elif creative_intent.emotional_intensity > 0:
+            context_parts.append('subtly expressive')
+        
+        return ', '.join(context_parts) if context_parts else ""

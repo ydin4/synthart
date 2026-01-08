@@ -261,6 +261,118 @@ class TestSynthesisStage:
         assert len(intent_data["dominant_instruments"]) > 0
         assert intent_data["lyric_keywords"] == ["love", "heart", "night"]
         assert intent_data["prompt_seed"] > 0
+    
+    @patch('app.core.nlp.sentiment_analyzer.pipeline')
+    def test_synthesis_stage_with_sentiment_analysis(self, mock_pipeline):
+        """Test SynthesisStage with sentiment analysis integration."""
+        # Mock the transformers pipelines
+        mock_sentiment_pipeline = Mock()
+        mock_sentiment_pipeline.return_value = [[
+            {'label': 'POSITIVE', 'score': 0.9},
+            {'label': 'NEGATIVE', 'score': 0.1}
+        ]]
+        
+        mock_emotion_pipeline = Mock()
+        mock_emotion_pipeline.return_value = [[
+            {'label': 'joy', 'score': 0.8},
+            {'label': 'surprise', 'score': 0.6},
+            {'label': 'sadness', 'score': 0.2}
+        ]]
+        
+        mock_pipeline.side_effect = [mock_sentiment_pipeline, mock_emotion_pipeline]
+        
+        stage = SynthesisStage()
+        input_data = {
+            "fingerprint": "test123",
+            "lyrics": "This is such a wonderful and joyful song!",
+            "lyric_keywords": ["wonderful", "joyful"],
+            "librosa_results": {
+                "tempo_bpm": 140.0,
+                "spectral_centroid": 2500.0,
+                "rms_energy": 0.2,
+            },
+            "essentia_results": {"key": "C", "mode": "major", "mood": "happy"},
+            "spleeter_results": {"stem_dominance": {"vocals": 0.5, "drums": 0.3}},
+            "musicnn_results": {
+                "instrument_probabilities": {"guitar": 0.7, "drums": 0.5}
+            },
+        }
+        
+        result = stage.process(input_data)
+        
+        assert result.success is True
+        assert "creative_intent" in result.data
+        
+        intent_data = result.data["creative_intent"]
+        assert intent_data["lyric_sentiment"] == "positive"
+        assert "joy" in intent_data["lyric_emotions"]
+        assert intent_data["dominant_emotion"] == "joy"
+        assert intent_data["emotional_intensity"] > 0.5
+    
+    @patch('app.core.nlp.sentiment_analyzer.pipeline')
+    def test_synthesis_stage_sentiment_analysis_failure(self, mock_pipeline):
+        """Test SynthesisStage when sentiment analysis fails."""
+        # Mock pipeline to fail during initialization
+        mock_pipeline.side_effect = Exception("Model loading failed")
+        
+        stage = SynthesisStage()
+        input_data = {
+            "fingerprint": "test456",
+            "lyrics": "Test lyrics",
+            "lyric_keywords": ["test"],
+            "librosa_results": {
+                "tempo_bpm": 120.0,
+                "spectral_centroid": 2000.0,
+                "rms_energy": 0.15,
+            },
+            "essentia_results": {"key": "A", "mode": "minor", "mood": "calm"},
+            "spleeter_results": {"stem_dominance": {"vocals": 0.4, "drums": 0.2}},
+            "musicnn_results": {
+                "instrument_probabilities": {"piano": 0.8}
+            },
+        }
+        
+        result = stage.process(input_data)
+        
+        # Should still succeed but with no sentiment data
+        assert result.success is True
+        assert "creative_intent" in result.data
+        
+        intent_data = result.data["creative_intent"]
+        assert intent_data["lyric_sentiment"] is None
+        assert intent_data["lyric_emotions"] == []
+        assert intent_data["dominant_emotion"] is None
+        assert intent_data["emotional_intensity"] == 0.0
+    
+    def test_synthesis_stage_no_lyrics(self):
+        """Test SynthesisStage when no lyrics are provided."""
+        stage = SynthesisStage()
+        input_data = {
+            "fingerprint": "test789",
+            "lyric_keywords": [],
+            "librosa_results": {
+                "tempo_bpm": 100.0,
+                "spectral_centroid": 1800.0,
+                "rms_energy": 0.1,
+            },
+            "essentia_results": {"key": "F", "mode": "major", "mood": "peaceful"},
+            "spleeter_results": {"stem_dominance": {"vocals": 0.2, "drums": 0.1}},
+            "musicnn_results": {
+                "instrument_probabilities": {"piano": 0.9, "strings": 0.6}
+            },
+        }
+        
+        result = stage.process(input_data)
+        
+        assert result.success is True
+        assert "creative_intent" in result.data
+        
+        intent_data = result.data["creative_intent"]
+        # Sentiment fields should be None/empty when no lyrics provided
+        assert intent_data["lyric_sentiment"] is None
+        assert intent_data["lyric_emotions"] == []
+        assert intent_data["dominant_emotion"] is None
+        assert intent_data["emotional_intensity"] == 0.0
 
 
 # Integration test for stage chaining

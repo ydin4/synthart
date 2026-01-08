@@ -19,3 +19,9 @@ python-magic==0.4.27
 # Color science dependencies
 palettable>=3.3.0
 colour-science>=0.4.0
+
+# NLP dependencies for sentiment analysis
+# Note: For GPU acceleration, install torch with CUDA support:
+# pip install torch --index-url https://download.pytorch.org/whl/cu118
+transformers>=4.21.0
+torch>=1.12.0
